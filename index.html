@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f5a45">
+<title>Ammi's Storage</title>
+<!-- Storage Finder. Built from scratch. All data stays in this phone's browser (IndexedDB).
+     No account, no cloud. Backup = a file you save. Container types: suitcase, box, large container/bin. -->
+<style>
+:root{--g:#0f5a45;--ink:#1e2a24;--mut:#5c6b63;--bg:#efe9df;--card:#fffdf8;--soft:#f3efe6;--line:#d6cfc2}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font:19px/1.35 -apple-system,system-ui,"Noto Nastaliq Urdu",sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 90px);max-width:560px;margin:0 auto}
+h1{font-size:26px;font-weight:800}h2{font-size:22px;font-weight:800;margin:18px 0 8px}
+.ur{font-family:"Noto Nastaliq Urdu","Geeza Pro",serif;direction:rtl;color:var(--mut);font-size:17px}
+.sub{color:var(--mut);margin:2px 0 14px}
+.q{display:flex;gap:8px;border:3px solid var(--g);border-radius:16px;background:#fff;padding:6px 8px}
+.q input{flex:1;min-width:0;border:0;font:600 22px -apple-system,system-ui,sans-serif;padding:8px;outline:none;background:none}
+.ib{border:0;background:var(--soft);border-radius:12px;font-size:24px;width:50px}
+.hit{background:var(--card);border-radius:16px;padding:12px;margin-top:12px;display:flex;gap:12px;align-items:center;border:0;width:100%;text-align:left;color:inherit;font:inherit}
+.th{width:84px;height:84px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:42px;background:var(--soft);overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
+.hit b{font-size:21px;display:block}.hit small{color:var(--mut);display:block}
+.where{background:var(--g);color:#fff;border-radius:10px;padding:4px 9px;font-weight:700;font-size:15px;display:inline-block;margin-top:5px}
+mark{background:#ffe08a;border-radius:4px}
+.big{display:block;width:100%;border:0;background:var(--g);color:#fff;border-radius:18px;padding:17px;text-align:center;font:800 21px -apple-system,system-ui,sans-serif;margin-top:12px}
+.big.o{background:#fff;color:var(--g);border:3px solid var(--g)}.big.r{background:#fff;color:#a33;border:2px solid #d8b4b4;font-size:17px;padding:12px}
+label.f{display:block;margin:12px 0 0;color:var(--mut);font-size:16px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;border:2px solid var(--line);border-radius:12px;padding:11px;font:600 20px -apple-system,system-ui,sans-serif;background:#fff;color:var(--ink)}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.types button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px;font:700 15px -apple-system;color:var(--ink)}
+.types button span{display:block;font-size:34px}.types button.on{border-color:var(--g);background:#e4f0ea}
+.chips{margin-top:6px}.chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:20px;padding:7px 12px;margin:5px 5px 0 0;font-size:17px}
+.chips span button{border:0;background:none;font-size:18px;color:var(--mut)}
+.row{display:flex;gap:8px}.row input{flex:1}
+.photo{width:100%;height:190px;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--mut);overflow:hidden;border:0}
+.photo img{width:100%;height:100%;object-fit:cover}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+.nav button{flex:1;border:0;background:none;font:700 14px -apple-system,system-ui,sans-serif;color:var(--mut)}.nav button span{display:block;font-size:26px}.nav button.on{color:var(--g)}
+.empty{background:var(--card);border-radius:16px;padding:18px;margin-top:14px;color:var(--mut)}
+.det .th{width:100%;height:230px;font-size:90px;border-radius:18px}
+.det h1{margin-top:12px;font-size:30px}
+.toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:9}
+.hide{display:none!important}
+/* printed stickers */
+#sheet{display:none}
+@media print{body{background:#fff;padding:0;max-width:none}body>*:not(#sheet){display:none!important}#sheet{display:grid!important;grid-template-columns:1fr 1fr;gap:8mm;padding:8mm}
+ .lab{border:2px dashed #888;border-radius:4mm;padding:4mm;display:flex;gap:4mm;align-items:center;break-inside:avoid}
+ .lab .code{font:800 34pt -apple-system;display:block}.lab .qr{width:28mm;height:28mm;flex:none}.lab .qr svg{width:100%;height:100%}}
+</style></head><body>
+
+<section id="v-find">
+  <h1>Ammi's Storage <span class="ur">· امی کا سامان</span></h1>
+  <p class="sub">Type what you want to find. <span class="ur">کیا ڈھونڈنا ہے؟</span></p>
+  <div class="q"><input id="q" type="search" placeholder="winter shawl…" autocomplete="off" enterkeyhint="search"><button class="ib" id="mic" aria-label="Speak">🎤</button></div>
+  <div id="hits"></div>
+</section>
+
+<section id="v-edit" class="hide">
+  <h1 id="e-title">Add a container</h1>
+  <button class="photo" id="e-photo" type="button">📷 Tap to take a photo</button>
+  <input id="e-file" type="file" accept="image/*" capture="environment" class="hide">
+  <label class="f">What is it? <span class="ur">یہ کیا ہے؟</span></label>
+  <div class="types" id="e-types"></div>
+  <label class="f">Name / color<input id="e-name" placeholder="Blue suitcase"></label>
+  <label class="f">Room<input id="e-room" list="rooms" placeholder="Basement"></label>
+  <label class="f">Spot<input id="e-spot" placeholder="Shelf B · bottom"></label>
+  <label class="f">What's inside <span class="ur">اندر کیا ہے</span></label>
+  <div class="row"><input id="e-item" placeholder="shawls" style="border:2px solid var(--line);border-radius:12px;padding:11px;font:600 20px -apple-system" enterkeyhint="done"><button class="ib" id="e-add" style="width:64px;background:var(--g);color:#fff">＋</button></div>
+  <div class="chips" id="e-chips"></div>
+  <label class="f">Note (optional)<textarea id="e-note" rows="2"></textarea></label>
+  <button class="big" id="e-save">✓ Save</button>
+  <button class="big r hide" id="e-del">Delete this container</button>
+</section>
+
+<section id="v-det" class="hide det"></section>
+
+<section id="v-more" class="hide">
+  <h1>Labels &amp; backup</h1>
+  <h2>🏷️ Stickers</h2>
+  <p class="sub">Prints a sticker for every container: big number + QR. Stick it on the side.</p>
+  <button class="big" id="m-print">🖨️ Print stickers</button>
+  <h2>💾 Backup</h2>
+  <p class="sub">Everything lives only on this phone. Save a backup file once a month and send it to family.</p>
+  <button class="big o" id="m-export">Save backup file</button>
+  <button class="big o" id="m-import">Restore from a backup file</button>
+  <input id="m-file" type="file" accept="application/json,.json" class="hide">
+  <p class="sub" id="m-count" style="margin-top:14px"></p>
+</section>
+
+<datalist id="rooms"></datalist>
+<div id="sheet"></div>
+<div class="toast" id="toast"></div>
+<nav class="nav">
+  <button id="n-find" class="on"><span>🔍</span>Find</button>
+  <button id="n-add"><span>➕</span>Add</button>
+  <button id="n-more"><span>🏷️</span>Labels</button>
+</nav>
+
+<script>
+const TYPES = {suitcase:{icon:"🧳",en:"Suitcase",ur:"سوٹ کیس",p:"S"}, box:{icon:"📦",en:"Box",ur:"ڈبہ",p:"B"}, bin:{icon:"🗃️",en:"Large container",ur:"بڑا ڈبہ",p:"C"}};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = t => { const e=$("toast"); e.textContent=t; e.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display="none",1800); };
+
+// ---- storage (IndexedDB, falls back to memory) ----
+let DB=null, ALL=[];
+function openDB(){ return new Promise(res=>{ try{ const r=indexedDB.open("ammi-storage",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("c",{keyPath:"code"});
+  r.onsuccess=()=>{DB=r.result;res()}; r.onerror=()=>res(); }catch(e){res()} }); }
+function tx(mode){ return DB.transaction("c",mode).objectStore("c"); }
+function loadAll(){ return new Promise(res=>{ if(!DB) return res(ALL); const r=tx("readonly").getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); }); }
+function put(c){ ALL=ALL.filter(x=>x.code!==c.code).concat(c); if(DB) tx("readwrite").put(c); }
+function del(code){ ALL=ALL.filter(x=>x.code!==code); if(DB) tx("readwrite").delete(code); }
+function nextCode(type){ const p=TYPES[type].p; let n=0; ALL.forEach(c=>{ if(c.code.startsWith(p+"-")) n=Math.max(n,+c.code.slice(2)||0); }); return p+"-"+String(n+1).padStart(2,"0"); }
+
+// ---- views ----
+function show(v){ ["find","edit","det","more"].forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));
+  ["find","add","more"].forEach(x=>$("n-"+x).classList.toggle("on",(v==="edit"&&x==="add"&&!EDIT.code)||(v===x)||(v==="det"&&x==="find"))); scrollTo(0,0); }
+const thumb = c => c.photo ? `<img src="${c.photo}" alt="">` : TYPES[c.type].icon;
+const norm = s => String(s||"").toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F]/g,"");
+
+function find(){
+  const q=norm($("q").value.trim()), words=q.split(/\s+/).filter(Boolean);
+  let list=ALL.slice();
+  if(words.length) list=list.map(c=>{ const hay=norm([c.code,c.name,TYPES[c.type].en,TYPES[c.type].ur,c.room,c.spot,c.note,...(c.items||[])].join(" "));
+      const score=words.filter(w=>hay.includes(w)).length; return {c,score}; }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.c);
+  else list.sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const hl = s => { let h=esc(s); words.forEach(w=>{ if(w.length>1) h=h.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),"<mark>$1</mark>"); }); return h; };
+  $("hits").innerHTML = !ALL.length ? `<div class="empty">No containers yet. Tap <b>➕ Add</b> at the bottom to add the first suitcase, box or large container.<br><span class="ur">نیچے ➕ دبائیں</span></div>`
+    : !list.length ? `<div class="empty">Nothing found for “${esc($("q").value)}”. Try another word.<br><span class="ur">کچھ نہیں ملا</span></div>`
+    : list.map(c=>`<button class="hit" data-c="${esc(c.code)}"><div class="th">${thumb(c)}</div><div><b>${esc(c.code)} · ${hl(c.name||TYPES[c.type].en)}</b><small>${hl((c.items||[]).join(", "))}</small><span class="where">${esc([c.room,c.spot].filter(Boolean).join(" · ")||"No spot yet")}</span></div></button>`).join("");
+}
+$("hits").onclick=e=>{ const b=e.target.closest("[data-c]"); if(b) detail(b.dataset.c); };
+$("q").oninput=find;
+
+function detail(code){ const c=ALL.find(x=>x.code===code); if(!c) return;
+  $("v-det").innerHTML=`<div class="th">${thumb(c)}</div><h1>${esc(c.code)} · ${esc(c.name||TYPES[c.type].en)}</h1>
+   <p class="sub">${TYPES[c.type].icon} ${TYPES[c.type].en} <span class="ur">${TYPES[c.type].ur}</span></p>
+   <span class="where" style="font-size:19px;padding:8px 12px">📍 ${esc([c.room,c.spot].filter(Boolean).join(" · ")||"No spot yet")}</span>
+   <h2>Inside</h2><div class="chips">${(c.items||[]).map(i=>`<span>${esc(i)}</span>`).join("")||'<span>Nothing listed</span>'}</div>
+   ${c.note?`<p class="sub" style="margin-top:12px">${esc(c.note)}</p>`:""}
+   <button class="big" id="d-edit">✏️ Change</button><button class="big o" id="d-back">← Back</button>`;
+  $("d-edit").onclick=()=>edit(code); $("d-back").onclick=()=>{show("find");find()}; show("det"); }
+
+// ---- add / edit ----
+let EDIT={};
+function edit(code){
+  const c=code?ALL.find(x=>x.code===code):null;
+  EDIT=c?JSON.parse(JSON.stringify(c)):{type:"suitcase",items:[]};
+  $("e-title").textContent=c?"Change "+c.code:"Add a container";
+  $("e-name").value=EDIT.name||""; $("e-room").value=EDIT.room||""; $("e-spot").value=EDIT.spot||""; $("e-note").value=EDIT.note||""; $("e-item").value="";
+  $("e-del").classList.toggle("hide",!c); drawEdit(); show("edit"); }
+function drawEdit(){
+  $("e-types").innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-t="${k}" class="${EDIT.type===k?"on":""}"><span>${t.icon}</span>${t.en}<div class="ur">${t.ur}</div></button>`).join("");
+  $("e-types").querySelectorAll("button").forEach(b=>b.disabled=!!EDIT.code);
+  $("e-chips").innerHTML=(EDIT.items||[]).map((i,n)=>`<span>${esc(i)}<button data-n="${n}" aria-label="Remove">✕</button></span>`).join("");
+  $("e-photo").innerHTML=EDIT.photo?`<img src="${EDIT.photo}" alt="">`:"📷 Tap to take a photo";
+  $("rooms").innerHTML=[...new Set(ALL.map(c=>c.room).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join(""); }
+$("e-types").onclick=e=>{ const b=e.target.closest("[data-t]"); if(b&&!EDIT.code){EDIT.type=b.dataset.t;drawEdit();} };
+$("e-chips").onclick=e=>{ const b=e.target.closest("[data-n]"); if(b){EDIT.items.splice(+b.dataset.n,1);drawEdit();} };
+function addItems(){ const v=$("e-item").value; v.split(/[,،\n]/).map(s=>s.trim()).filter(Boolean).forEach(s=>EDIT.items.push(s)); $("e-item").value=""; drawEdit(); }
+$("e-add").onclick=addItems; $("e-item").onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();addItems();} };
+$("e-photo").onclick=()=>$("e-file").click();
+$("e-file").onchange=()=>{ const f=$("e-file").files[0]; if(!f) return; const img=new Image(), u=URL.createObjectURL(f);
+  img.onload=()=>{ const s=Math.min(1,640/Math.max(img.width,img.height)), cv=document.createElement("canvas");
+    cv.width=img.width*s; cv.height=img.height*s; cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    EDIT.photo=cv.toDataURL("image/jpeg",.7); URL.revokeObjectURL(u); drawEdit(); }; img.src=u; $("e-file").value=""; };
+$("e-save").onclick=()=>{ if($("e-item").value.trim()) addItems();
+  Object.assign(EDIT,{name:$("e-name").value.trim(),room:$("e-room").value.trim(),spot:$("e-spot").value.trim(),note:$("e-note").value.trim(),updated:Date.now()});
+  if(!EDIT.code) EDIT.code=nextCode(EDIT.type);
+  put(EDIT); toast("Saved "+EDIT.code+" ✓  Write "+EDIT.code+" on its sticker"); detail(EDIT.code); };
+$("e-del").onclick=()=>{ if(confirm("Delete "+EDIT.code+"? This can't be undone.")){ del(EDIT.code); toast("Deleted"); show("find"); find(); } };
+
+// ---- voice search (if the phone supports it; the keyboard mic works everywhere) ----
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR) $("mic").onclick=()=>{ $("q").focus(); toast("Tap the 🎤 on your keyboard to speak"); };
+else $("mic").onclick=()=>{ const r=new SR(); r.lang="en-US"; r.interimResults=false;
+  r.onresult=e=>{ $("q").value=e.results[0][0].transcript; find(); }; r.onerror=()=>toast("Didn't hear that. Try again."); r.start(); toast("Listening…"); };
+
+// ---- stickers (QR drawn from scratch: byte mode, version up to 4, ECC level M) ----
+const QR=(()=>{ // minimal QR encoder
+  const EXP=new Array(512),LOG=new Array(256); let x=1; for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d} for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  function rs(data,n){ let g=[1]; for(let i=0;i<n;i++){ const ng=new Array(g.length+1).fill(0); g.forEach((c,j)=>{ng[j]^=c;ng[j+1]^=mul(c,EXP[i])}); g=ng; }
+    const r=new Array(n).fill(0); data.forEach(d=>{ const f=d^r[0]; r.shift(); r.push(0); g.slice(1).forEach((c,j)=>r[j]^=mul(c,f)); }); return r; }
+  const V=[null,{t:16,e:10,b:1},{t:28,e:16,b:1},{t:44,e:26,b:1},{t:64,e:18,b:2}]; // ECC M: data codewords, ecc per block, blocks
+  const ALIGN=[null,[],[6,18],[6,22],[6,26]];
+  return function(text){
+    const bytes=[...new TextEncoder().encode(text)]; if(bytes.length>60) return ""; let ver=1; while(ver<4&&bytes.length+2>V[ver].t) ver++;
+    const {t,e,b}=V[ver], size=17+4*ver, bits=[]; const push=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)};
+    push(4,4); push(bytes.length,8); bytes.forEach(c=>push(c,8)); push(0,Math.min(4,t*8-bits.length)); while(bits.length%8) bits.push(0);
+    const data=[]; for(let i=0;i<bits.length;i+=8) data.push(parseInt(bits.slice(i,i+8).join(""),2)); for(let p=0;data.length<t;p++) data.push(p%2?17:236);
+    const bl=t/b, blocks=[], eccs=[]; for(let i=0;i<b;i++){ const d=data.slice(i*bl,(i+1)*bl); blocks.push(d); eccs.push(rs(d,e)); }
+    const cw=[]; for(let i=0;i<bl;i++) blocks.forEach(d=>cw.push(d[i])); for(let i=0;i<e;i++) eccs.forEach(d=>cw.push(d[i]));
+    const M=[...Array(size)].map(()=>new Array(size).fill(null)), R=[...Array(size)].map(()=>new Array(size).fill(false));
+    const set=(r,c,v)=>{M[r][c]=v;R[r][c]=true};
+    const finder=(r,c)=>{for(let i=-1;i<=7;i++)for(let j=-1;j<=7;j++){const y=r+i,x=c+j; if(y<0||x<0||y>=size||x>=size)continue;
+      set(y,x,i>=0&&i<=6&&j>=0&&j<=6&&(i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4)))}};
+    finder(0,0); finder(0,size-7); finder(size-7,0);
+    for(let i=8;i<size-8;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    const A=ALIGN[ver]; A.forEach(r=>A.forEach(c=>{ if(R[r][c]) return; for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++) set(r+i,c+j,Math.max(Math.abs(i),Math.abs(j))!==1); }));
+    set(size-8,8,true); for(let i=0;i<9;i++){ if(!R[8][i]) R[8][i]=true; if(!R[i][8]) R[i][8]=true; } for(let i=0;i<8;i++){ R[8][size-1-i]=true; R[size-1-i][8]=true; }
+    const all=[]; cw.forEach(c=>push2(c)); function push2(c){for(let i=7;i>=0;i--)all.push(c>>i&1)}
+    let k=0; for(let c=size-1;c>0;c-=2){ if(c===6)c--; for(let n=0;n<size;n++){ const up=((size-1-c)>>1)%2===0; const r=up?size-1-n:n;
+      for(let d=0;d<2;d++){ const cc=c-d; if(R[r][cc]) continue; M[r][cc]=(all[k++]||0)^((r+cc)%2===0?1:0); } } }
+    // format info: ECC M (bits 00) + mask 0, BCH(15,5), XOR 0x5412
+    const fd=0; let rem=fd; for(let i=0;i<10;i++) rem=(rem<<1)^((rem>>9)*0x537); const fmt=((fd<<10)|rem)^0x5412;
+    for(let i=0;i<15;i++){ const bit=(fmt>>i&1)===1;
+      if(i<6) M[i][8]=bit; else if(i===6) M[7][8]=bit; else if(i===7) M[8][8]=bit; else if(i===8) M[8][7]=bit; else M[8][14-i]=bit;
+      if(i<8) M[8][size-1-i]=bit; else M[size-15+i][8]=bit; }
+    M[size-8][8]=true;
+    const s=size+8; let path=""; M.forEach((row,r)=>row.forEach((on,c)=>{ if(on) path+=`M${c+4} ${r+4}h1v1h-1z`; }));
+    return `<svg viewBox="0 0 ${s} ${s}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  };
+})();
+$("m-print").onclick=()=>{ if(!ALL.length) return toast("Add a container first");
+  const base=location.protocol.startsWith("http")?location.href.split("#")[0]:"";
+  $("sheet").innerHTML=ALL.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(c=>`<div class="lab">${base?`<div class="qr">${QR(base+"#c="+c.code)}</div>`:""}<div><span class="code">${esc(c.code)}</span>${TYPES[c.type].icon} ${esc(c.name||TYPES[c.type].en)}<br>${esc([c.room,c.spot].filter(Boolean).join(" · "))}<div class="ur">${TYPES[c.type].ur}</div></div></div>`).join("");
+  print(); };
+
+// ---- backup ----
+$("m-export").onclick=()=>{ const blob=new Blob([JSON.stringify({app:"ammi-storage",v:1,saved:new Date().toISOString(),containers:ALL})],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ammi-storage-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Backup saved"); };
+$("m-import").onclick=()=>$("m-file").click();
+$("m-file").onchange=async()=>{ try{ const d=JSON.parse(await $("m-file").files[0].text());
+    if(d.app!=="ammi-storage"||!Array.isArray(d.containers)) throw 0;
+    const ok=d.containers.filter(c=>c&&typeof c.code==="string"&&/^[SBC]-\d+$/.test(c.code)&&TYPES[c.type]);
+    if(!confirm("Restore "+ok.length+" containers from this file? Same numbers will be replaced.")) return;
+    ok.forEach(c=>put({code:c.code,type:c.type,name:String(c.name||""),room:String(c.room||""),spot:String(c.spot||""),note:String(c.note||""),
+      items:(Array.isArray(c.items)?c.items:[]).map(String),photo:typeof c.photo==="string"&&c.photo.startsWith("data:image/")?c.photo:"",updated:+c.updated||Date.now()}));
+    toast("Restored "+ok.length); more(); }catch(e){ toast("That file isn't a storage backup"); } $("m-file").value=""; };
+
+function more(){ const n=t=>ALL.filter(c=>c.type===t).length; $("m-count").textContent=`${ALL.length} containers: ${n("suitcase")} suitcases, ${n("box")} boxes, ${n("bin")} large containers.`; show("more"); }
+$("n-find").onclick=()=>{show("find");find()}; $("n-add").onclick=()=>edit(null); $("n-more").onclick=more;
+
+openDB().then(loadAll).then(l=>{ ALL=l; find(); const m=location.hash.match(/c=([SBC]-\d+)/); if(m) detail(m[1]); });
+</script></body></html>
